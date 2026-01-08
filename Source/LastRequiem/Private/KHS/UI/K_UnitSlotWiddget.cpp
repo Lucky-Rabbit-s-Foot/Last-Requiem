@@ -18,10 +18,8 @@ void UK_UnitSlotWiddget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	
-	if (SlotButton)
-	{
-		SlotButton->OnClicked.AddDynamic(this, &UK_UnitSlotWiddget::OnSlotClicked);
-	}
+	check(SlotButton);
+	SlotButton->OnClicked.AddDynamic(this, &UK_UnitSlotWiddget::OnSlotClicked);
 	
 	SetSlotState(EUnitSlotState::DETECTED);
 }
@@ -42,29 +40,33 @@ bool UK_UnitSlotWiddget::CanUpdateUIData(float TimeDelta)
 	if (currentState != EUnitSlotState::DETECTED)
 	{
 		bIsActive = false;
-		
 		return false;
 	}
 	
 	//HP, SP bar 보간 (Active일때만 업데이트 작동)
-	if (bIsActive)
+    if (!bIsActive)
+    {
+     	KHS_INFO("the unit is not active");
+    }
+	
+	currentDisplayedHP = FMath::FInterpTo(currentDisplayedHP, targetDisplayedHP, TimeDelta, UI_INTERP_SPEED);
+	
+	if (!ensureMsgf(HPBar, TEXT("HPBar binding is failed")))
 	{
-		currentDisplayedHP = FMath::FInterpTo(currentDisplayedHP, targetDisplayedHP, TimeDelta, UI_INTERP_SPEED);
-		
-		if (HPBar)
-		{
-			float percent = cachedUnitData.MaxHP > 0? currentDisplayedHP / cachedUnitData.MaxHP : 0.f;
-			HPBar->SetPercent(percent);
-		}
-		
-		currentDisplayedSP = FMath::FInterpTo(currentDisplayedSP, targetDisplayedSP, TimeDelta , UI_INTERP_SPEED );
-		
-		if (SPBar)
-		{
-			float percent = cachedUnitData.MaxSanity > 0? currentDisplayedSP / cachedUnitData.MaxSanity : 0.f;
-			SPBar->SetPercent(percent);
-		}
+		return false;
 	}
+	float hpPercent = cachedUnitData.MaxHP > 0? currentDisplayedHP / cachedUnitData.MaxHP : 0.f;
+	HPBar->SetPercent(hpPercent);
+	
+	currentDisplayedSP = FMath::FInterpTo(currentDisplayedSP, targetDisplayedSP, TimeDelta , UI_INTERP_SPEED );
+	
+	if (!ensureMsgf(SPBar, TEXT("SPBar binding is failed")))
+	{
+		return false;
+	}
+	float spPercent = cachedUnitData.MaxSanity > 0? currentDisplayedSP / cachedUnitData.MaxSanity : 0.f;
+	SPBar->SetPercent(spPercent);
+	
 	
 	return true;
 }
@@ -74,6 +76,7 @@ void UK_UnitSlotWiddget::OnSlotClicked()
 {
 	if (!bIsActive)
 	{
+		KHS_INFO("the unit is not active");
 		return;
 	}
 	
@@ -86,18 +89,6 @@ void UK_UnitSlotWiddget::OnSlotClicked()
 			onSlotClickedDel.Broadcast(linkedUnit.Get());
 		}
 	}
-	
-	//TODO : 상세 팝업UI를 만들어서 유닛별 상태 보여주기 추가 구현 시 
-	// UK_UIManagerSubsystem* uiManager = GetGameInstance()->GetSubsystem<UK_UIManagerSubsystem>();
-	// if (uiManager && unitDetailPopupUI)
-	// {
-	// 	UK_BaseUIWidget* detailPopUpUI = uiManager->OpenUI<UK_BaseUIWidget>(unitDetailPopupUI);
-	// 	
-	// 	if (detailPopUpUI)
-	// 	{
-	// 		//detailPopupUI->SetUnitData
-	// 	}
-	// }
 }
 
 void UK_UnitSlotWiddget::UpdateUnitData(const FUnitProfileData& newData)
