@@ -83,11 +83,13 @@ void UK_UnitSlotWiddget::OnSlotClicked()
 	//연결된 유닛이 있을때 클릭 델리게이트 브로드캐스트
 	if (linkedUnit.IsValid())
 	{
-		AB_UnitBase* unit = Cast<AB_UnitBase>(linkedUnit.Get());
-		if (unit && unit->IsAlive())
-		{
-			onSlotClickedDel.Broadcast(linkedUnit.Get());
-		}
+		onSlotClickedDel.Broadcast(linkedUnit.Get());
+		
+		// AB_UnitBase* unit = Cast<AB_UnitBase>(linkedUnit.Get());
+		// if (unit && unit->IsAlive())
+		// {
+		// 	onSlotClickedDel.Broadcast(linkedUnit.Get());
+		// }
 	}
 }
 
@@ -160,6 +162,14 @@ void UK_UnitSlotWiddget::SetSlotState(EUnitSlotState newState)
 void UK_UnitSlotWiddget::SetLinkedUnit(AActor* targetUnit)
 {
 	linkedUnit = targetUnit;
+}
+
+void UK_UnitSlotWiddget::SetSlotInteractable(bool bIsInteractable)
+{
+	if (SlotButton)
+	{
+		SlotButton->SetIsEnabled(bIsInteractable);
+	}
 }
 
 void UK_UnitSlotWiddget::SetSpeakingState ( bool InIsSpeaking , FString StateText )

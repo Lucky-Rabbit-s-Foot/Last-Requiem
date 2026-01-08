@@ -16,28 +16,28 @@ void UK_UnitListWidget::NativeConstruct()
 	Super::NativeConstruct();
 	
 	//Drone 델리게이트 구독(MULTICAST)
-	AK_Drone* drone = Cast<AK_Drone>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
-	check(drone);
-	DetectionDelegateHandle = drone->onUnitDetected.AddUObject(
-			this, &UK_UnitListWidget::OnUnitDetected);
-	LostDetectionDelegateHandle = drone->onUnitLostDetection.AddUObject(
-		this, &UK_UnitListWidget::OnUnitLostDetection);
+	// AK_Drone* drone = Cast<AK_Drone>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
+	// check(drone);
+	// DetectionDelegateHandle = drone->onUnitDetected.AddUObject(
+	// 		this, &UK_UnitListWidget::OnUnitDetected);
+	// LostDetectionDelegateHandle = drone->onUnitLostDetection.AddUObject(
+	// 	this, &UK_UnitListWidget::OnUnitLostDetection);
 }
 
 void UK_UnitListWidget::NativeDestruct()
 {
 	//Drone 델리게이트 구독해제
-	AK_Drone* drone = Cast<AK_Drone>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
-	check(drone);
-	if (DetectionDelegateHandle.IsValid())
-	{
-		drone->onUnitDetected.Remove(DetectionDelegateHandle);
-	}
-		
-	if (LostDetectionDelegateHandle.IsValid())
-	{
-		drone->onUnitLostDetection.Remove(LostDetectionDelegateHandle);
-	}
+	// AK_Drone* drone = Cast<AK_Drone>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
+	// check(drone);
+	// if (DetectionDelegateHandle.IsValid())
+	// {
+	// 	drone->onUnitDetected.Remove(DetectionDelegateHandle);
+	// }
+	// 	
+	// if (LostDetectionDelegateHandle.IsValid())
+	// {
+	// 	drone->onUnitLostDetection.Remove(LostDetectionDelegateHandle);
+	// }
 	
 	//남아있는 유닛들에 대한 Death 델리게이트 구독해제
 	for (auto& pair : unitSlotMap)
@@ -160,11 +160,8 @@ UK_UnitSlotWiddget* UK_UnitListWidget::GetOrCreateUnitSlot(AActor* unitActor)
 	//이미 존재하면 반환
 	if (unitSlotMap.Contains(unitActor))
 	{
-		KHS_INFO("Slot already exists for %s", *unitActor->GetName());
 		return unitSlotMap[unitActor];
 	}
-	
-	//UE_LOG(LogTemp, Warning, TEXT("unitSlotWidget is valid? %s"), unitSlotWidget ? TEXT("YES") : TEXT("NO"));
 	
 	//없으면 새로 생성
 	if (!unitSlotWidget)
@@ -186,13 +183,13 @@ UK_UnitSlotWiddget* UK_UnitListWidget::GetOrCreateUnitSlot(AActor* unitActor)
 	AddUnitSlot(newSlot);
 		
 	//유닛별 Death Delegate 구독
-	AB_UnitBase* unit = Cast<AB_UnitBase>(unitActor);
-	if (!ensureMsgf(unit, TEXT("UnitListWidget : the unitActor is not type of AB_UnitBase!")))
-	{
-		return nullptr;
-	}
-	unit->OnUnitDieDelegate.AddDynamic(this, &UK_UnitListWidget::OnUnitDied);
-	unit->OnUnitSpeakChanged.AddDynamic ( this , &UK_UnitListWidget::OnUnitSpeakChanged );
+	//AB_UnitBase* unit = Cast<AB_UnitBase>(unitActor);
+	// if (!ensureMsgf(unit, TEXT("UnitListWidget : the unitActor is not type of AB_UnitBase!")))
+	// {
+	// 	return nullptr;
+	// }
+	// unit->OnUnitDieDelegate.AddDynamic(this, &UK_UnitListWidget::OnUnitDied);
+	// unit->OnUnitSpeakChanged.AddDynamic ( this , &UK_UnitListWidget::OnUnitSpeakChanged );
 	
 	return newSlot;
 }
@@ -214,6 +211,65 @@ void UK_UnitListWidget::AddUnitSlot(UK_UnitSlotWiddget* newSlot)
 	//childSlot->SetHorizontalAlignment ( EHorizontalAlignment::HAlign_Right );
 	// (20251226) W : 에디터에서 슬롯 간격 조정하기 위해 추가
 	childSlot->SetPadding ( FMargin ( 0.f , 0.f , 0.f , UnitSlotSpacing * 1.f ) );
+}
+
+void UK_UnitListWidget::BindToDroneEvents(FDelegateHandle detectionHandle, FDelegateHandle lostDetectionHandle)
+{
+	DetectionDelegateHandle = detectionHandle;
+	LostDetectionDelegateHandle = lostDetectionHandle;
+}
+
+void UK_UnitListWidget::UnbindFromDroneEvents()
+{
+	DetectionDelegateHandle.Reset();
+	LostDetectionDelegateHandle.Reset();
+}
+
+void UK_UnitListWidget::BindToUnitEvents(AActor* unitActor)
+{
+}
+
+void UK_UnitListWidget::UnbindFromUnitEvents(AActor* unitActor)
+{
+}
+
+void UK_UnitListWidget::UpdateDetectedUnitInfo(AActor* detectedUnit, const FUnitProfileData& profileData)
+{
+	if (!detectedUnit)
+	{
+		return;
+	}
+
+	UK_UnitSlotWiddget* unitSlot = GetOrCreateUnitSlot(detectedUnit);
+	if (unitSlot)
+	{
+		if (unitSlot->GetSlotState() != EUnitSlotState::DEAD)
+		{
+			unitSlot->SetSlotState(EUnitSlotState::DETECTED);
+		}
+
+		unitSlot->UpdateUnitData(profileData);
+	}
+}
+
+void UK_UnitListWidget::UpdateLostUnitInfo(AActor* lostUnit)
+{
+	if (!lostUnit)
+	{
+		return;
+	}
+
+	if (unitSlotMap.Contains(lostUnit))
+	{
+		UK_UnitSlotWiddget* unitSlot = unitSlotMap[lostUnit];
+		if (unitSlot)
+		{
+			if (unitSlot->GetSlotState() != EUnitSlotState::DEAD)
+			{
+				unitSlot->SetSlotState(EUnitSlotState::UNDETECTED);
+			}
+		}
+	}
 }
 
 void UK_UnitListWidget::OnUnitSpeakChanged ( AB_UnitBase* Unit , bool bIsSpeaking , FString StateText )

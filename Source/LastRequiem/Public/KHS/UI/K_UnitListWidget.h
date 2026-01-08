@@ -18,14 +18,11 @@ class LASTREQUIEM_API UK_UnitListWidget : public UK_BaseUIWidget
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
-
+	
 private:
 	void OnUnitDetected(AActor* detectedUnit);
 	void OnUnitLostDetection(AActor* lostUnit);
 
-	UFUNCTION()
-	void OnUnitDied(AActor* deadUnit);
-	
 	UFUNCTION()
 	void OnUnitListClicked(AActor* selectedUnit);
 	
@@ -33,7 +30,22 @@ private:
 
 public:
 	void AddUnitSlot(UK_UnitSlotWiddget* newSlot);
-
+	
+	UFUNCTION()
+	void OnUnitDied(AActor* deadUnit);
+	
+	UFUNCTION ()
+	void OnUnitSpeakChanged ( AB_UnitBase* Unit , bool bIsSpeaking , FString StateText );
+	
+	void BindToDroneEvents(FDelegateHandle detectionHandle, FDelegateHandle lostDetectionHandle);
+	void UnbindFromDroneEvents();
+	
+	void BindToUnitEvents(AActor* unitActor);
+	void UnbindFromUnitEvents(AActor* unitActor);
+	
+	void UpdateDetectedUnitInfo(AActor* detectedUnit, const FUnitProfileData& profileData);
+	void UpdateLostUnitInfo(AActor* lostUnit);
+	
 private:
 	//드론용 델리게이트 핸들
 	FDelegateHandle DetectionDelegateHandle;
@@ -60,7 +72,6 @@ public:
 
 // 종민 수정
 protected:
-	UFUNCTION ()
-	void OnUnitSpeakChanged ( AB_UnitBase* Unit , bool bIsSpeaking , FString StateText );
+	
 	
 };

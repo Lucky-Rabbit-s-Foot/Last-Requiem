@@ -41,6 +41,8 @@ public:
 	void UpdateUnitData(const FUnitProfileData& newData);
 	void SetSlotState(EUnitSlotState newState);
 	void SetLinkedUnit(AActor* targetUnit);
+	void SetSlotInteractable(bool bIsInteractable);
+	
 	
 	FORCEINLINE AActor* GetLinkedUnit() const { return linkedUnit.Get(); }
 	FORCEINLINE EUnitSlotState GetSlotState() const { return currentState; }

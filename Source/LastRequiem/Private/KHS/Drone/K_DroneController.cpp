@@ -143,6 +143,15 @@ void AK_DroneController::BindPersistentUIDelegates()
 	}
 	cachedUnitListUI->onUnitListSelectedDel.AddDynamic(this, &AK_DroneController::HandleUnitSelected);
 	
+	//UnitList의 Drone델리게이트를 컨트롤러에서 구독
+	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
+	check(drone);
+	
+	FDelegateHandle detectionHandle = drone->onUnitDetected.AddUObject(this, &AK_DroneController::HandleDroneUnitDetected);
+	FDelegateHandle lostDetectionHandle = drone->onUnitLostDetection.AddUObject(this, &AK_DroneController::HandleDroneUnitLostDetection);
+	
+	cachedUnitListUI->BindToDroneEvents(detectionHandle, lostDetectionHandle);
+	
 	bPersistentUIBound = true;
 }
 
@@ -187,6 +196,14 @@ void AK_DroneController::UnbindPersistentUIDelegates()
 		return;	
 	}
 	cachedUnitListUI->onUnitListSelectedDel.RemoveDynamic(this, &AK_DroneController::HandleUnitSelected);
+	
+	AK_Drone* drone =Cast<AK_Drone>(GetPawn());
+	check(drone);
+	
+	drone->onUnitDetected.RemoveAll(this);
+	drone->onUnitLostDetection.RemoveAll(this);
+	
+	cachedUnitListUI->UnbindFromDroneEvents();
 	
 	cachedUnitListUI = nullptr;
 	bPersistentUIBound = false;
@@ -555,6 +572,85 @@ void AK_DroneController::HandleUICloseRequest(class UK_BaseUIWidget* requestWidg
 	
 	//델리게이트 구독 해제
 	requestWidget->onCloseUIRequested.RemoveDynamic(this, &AK_DroneController::HandleUICloseRequest);
+}
+
+void AK_DroneController::HandleDroneUnitDetected(AActor* detectedUnit)
+{
+	if (!detectedUnit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid DetectedUnit and cachedUnitListUI"));
+		return;
+	}
+	
+	AB_UnitBase* unit = Cast<AB_UnitBase>(detectedUnit);
+	if (!ensureMsgf(unit, TEXT("the detected Actor is not unitbase type")))
+	{
+		return;
+	}
+	
+	FUnitProfileData profileData = unit->GetUnitProfileData();
+	
+	cachedUnitListUI->UpdateDetectedUnitInfo(detectedUnit, profileData);
+	
+	//unit델리게이트도 처리
+	unit->OnUnitDieDelegate.AddDynamic(this, &AK_DroneController::HandleUnitDied);
+	unit->OnUnitSpeakChanged.AddDynamic(this, &AK_DroneController::HandleUnitSpeakChanged);
+}
+
+void AK_DroneController::HandleDroneUnitLostDetection(AActor* lostUnit)
+{
+	if (!lostUnit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid lostUnit and cachedUnitListUI"));
+		return;
+	}
+	
+	cachedUnitListUI->UpdateLostUnitInfo(lostUnit);
+}
+
+void AK_DroneController::HandleUnitDied(AActor* deadUnit)
+{
+	if (!deadUnit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid deadUnit and cachedUnitListUI"));
+		return;
+	}
+	
+	cachedUnitListUI->OnUnitDied(deadUnit);
+	
+	AB_UnitBase* unit = Cast<AB_UnitBase>(deadUnit);
+	if (unit)
+	{
+		unit->OnUnitDieDelegate.RemoveDynamic(this, &AK_DroneController::HandleUnitDied);
+		unit->OnUnitSpeakChanged.RemoveDynamic(this, &AK_DroneController::HandleUnitSpeakChanged);
+	}
+}
+
+void AK_DroneController::HandleUnitSpeakChanged(class AB_UnitBase* unit, bool bIsSpeaking, FString stateText)
+{
+	if (!unit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid unit and cachedUnitListUI"));
+		return;
+	}
+	
+	cachedUnitListUI->OnUnitSpeakChanged(unit, bIsSpeaking, stateText);
+}
+
+void AK_DroneController::UpdateUnitSlotInteractivity(AActor* unitActor)
+{
+	if (!unitActor||!cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid unitActor and cachedUnitListUI"));
+		return;
+	}
+	
+	AB_UnitBase* unit = Cast<AB_UnitBase>(unitActor);
+	if (unit)
+	{
+		bool bIsAlive = unit->IsAlive();
+		//추후
+	}
 }
 
 void AK_DroneController::HandleUnitSelected(AActor* selectedActor)
