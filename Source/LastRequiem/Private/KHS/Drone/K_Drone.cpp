@@ -39,11 +39,9 @@ void AK_Drone::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 	
-	if (sphereComp)
-	{
-		sphereComp->SetSimulatePhysics(true);
-		sphereComp->SetMassOverrideInKg(NAME_None, DRONE_MASS_WEIGHT); //드론 질량
-	}
+	check(sphereComp);
+	sphereComp->SetSimulatePhysics(true);
+	sphereComp->SetMassOverrideInKg(NAME_None, DRONE_MASS_WEIGHT); //드론 질량
 	
 	//Unit 최초 탐색 후
 	//타이머로 n초마다 UpdateDetectedUnitSlot 호출
@@ -64,11 +62,13 @@ void AK_Drone::BeginPlay()
 	Super::BeginPlay();
 	//Anim
 	UAnimInstance* animInst = meshComp->GetAnimInstance();
-	if (flightMontage && animInst)
+	check(animInst);
+	if (!flightMontage)
 	{
-		animInst->Montage_Play(flightMontage);
-		animInst->Montage_JumpToSection(FName("Start"));
+		KHS_INFO("No Flight Anim Montage with Drone!");
 	}
+	animInst->Montage_Play(flightMontage);
+	animInst->Montage_JumpToSection(FName("Start"));
 	
 	// (20251224) P : 드론 충돌 (Start)
 	if(UPrimitiveComponent* primComp = Cast<UPrimitiveComponent>(GetRootComponent()))
@@ -215,10 +215,7 @@ void AK_Drone::InitializeDefaultComponents()
 
 void AK_Drone::UpdateDroneMovement(float DeltaTime)
 {
-	if (!sphereComp)
-	{
-		return;
-	}
+	check(sphereComp);
 
 	// (20251224) P : 드론 이동 (Start)
 	FVector CurrentVelocity = sphereComp->GetPhysicsLinearVelocity ();
@@ -260,13 +257,11 @@ void AK_Drone::UpdateDroneMovement(float DeltaTime)
 
 void AK_Drone::UpdateDroneRotation(float DeltaTime)
 {
-	if (!GetController())
-	{
-		return;
-	}
+	AController* controller = GetController();
+	check(controller);
 	
 	FRotator currentRot = GetActorRotation();
-	FRotator targetRot = GetController()->GetControlRotation();
+	FRotator targetRot = controller->GetControlRotation();
 	
 	targetRot.Pitch = 0.0f;
 	targetRot.Roll = 0.0f;

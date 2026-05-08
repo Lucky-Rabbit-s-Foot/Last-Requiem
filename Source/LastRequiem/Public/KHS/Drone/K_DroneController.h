@@ -77,6 +77,19 @@ private:
 	UFUNCTION() //UI 닫기 요청시 공통 델리게이트 핸들러 함수
 	void HandleUICloseRequest(class UK_BaseUIWidget* requestWidget);
 	
+	//UnistSlot Widget Handling
+	UFUNCTION()
+	void HandleDroneUnitDetected(AActor* detectedUnit);
+	UFUNCTION()
+	void HandleDroneUnitLostDetection(AActor* lostUnit);
+	UFUNCTION()
+	void HandleUnitDied(AActor* deadUnit);
+	UFUNCTION()
+	void HandleUnitSpeakChanged(class AB_UnitBase* unit, bool bIsSpeaking, FString stateText);
+	
+	void UpdateUnitSlotInteractivity(AActor* unitActor);
+	
+	
 	//Siutaion Map Widget Handling
 	UFUNCTION() //유닛 선택시 공통 델리게이트 핸들러 함수
 	void HandleUnitSelected(AActor* selectedActor);

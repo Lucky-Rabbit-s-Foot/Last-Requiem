@@ -29,10 +29,8 @@ void AK_DroneController::BeginPlay()
 	Super::BeginPlay();
 	
 	UEnhancedInputLocalPlayerSubsystem* subsys = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
-	if (subsys)
-	{
-		subsys->AddMappingContext(IMC_Drone, 0);
-	}
+	check(subsys);
+	subsys->AddMappingContext(IMC_Drone, 0);
 }
 
 void AK_DroneController::SetupInputComponent()
@@ -40,31 +38,29 @@ void AK_DroneController::SetupInputComponent()
 	Super::SetupInputComponent();
 	
 	UEnhancedInputComponent* enhanced = Cast<UEnhancedInputComponent>(InputComponent);
-	if (enhanced)
-	{
-		enhanced->BindAction(IA_Look, ETriggerEvent::Triggered, this, &AK_DroneController::OnDroneLook);
+	check(enhanced);
+	
+	enhanced->BindAction(IA_Look, ETriggerEvent::Triggered, this, &AK_DroneController::OnDroneLook);
 		
-		enhanced->BindAction(IA_Move, ETriggerEvent::Triggered, this, &AK_DroneController::OnDroneMove);
-		enhanced->BindAction(IA_Move, ETriggerEvent::Completed, this, &AK_DroneController::OnDroneMoveReleased);
+	enhanced->BindAction(IA_Move, ETriggerEvent::Triggered, this, &AK_DroneController::OnDroneMove);
+	enhanced->BindAction(IA_Move, ETriggerEvent::Completed, this, &AK_DroneController::OnDroneMoveReleased);
 		
-		enhanced->BindAction(IA_UpDown, ETriggerEvent::Triggered, this, &AK_DroneController::OnDroneUpDown);
-		enhanced->BindAction(IA_UpDown, ETriggerEvent::Completed, this, &AK_DroneController::OnDroneDownReleased);
+	enhanced->BindAction(IA_UpDown, ETriggerEvent::Triggered, this, &AK_DroneController::OnDroneUpDown);
+	enhanced->BindAction(IA_UpDown, ETriggerEvent::Completed, this, &AK_DroneController::OnDroneDownReleased);
 		
-		enhanced->BindAction(IA_ModeChange, ETriggerEvent::Started, this, &AK_DroneController::OnToggleSituationMapUI);
-		// enhanced->BindAction(IA_Setting, ETriggerEvent::Started, this, &AK_DroneController::OnOpenSettingUI);
-		// (20251226) P : Pause UI (Start)
-		enhanced->BindAction(IA_Setting, ETriggerEvent::Started, this, &AK_DroneController::OnOpenPauseUI);
-		// (20251226) P : Pause UI (End)
+	enhanced->BindAction(IA_ModeChange, ETriggerEvent::Started, this, &AK_DroneController::OnToggleSituationMapUI);
+	// (20251226) P : Pause UI (Start)
+	enhanced->BindAction(IA_Setting, ETriggerEvent::Started, this, &AK_DroneController::OnOpenPauseUI);
+	// (20251226) P : Pause UI (End)
 		
-		enhanced->BindAction(IA_Skill01, ETriggerEvent::Started, this, &AK_DroneController::OnDroneUseSkill01);
-		enhanced->BindAction(IA_Skill02, ETriggerEvent::Started, this, &AK_DroneController::OnDroneUseSkill02);
+	enhanced->BindAction(IA_Skill01, ETriggerEvent::Started, this, &AK_DroneController::OnDroneUseSkill01);
+	enhanced->BindAction(IA_Skill02, ETriggerEvent::Started, this, &AK_DroneController::OnDroneUseSkill02);
 
-		// (20251224) W : Orders (Keyboard)
-		enhanced->BindAction ( IA_OrderAttack , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderAttack );
-		enhanced->BindAction ( IA_OrderStop , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderStop );
-		enhanced->BindAction ( IA_OrderHold , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderHold );
-		enhanced->BindAction ( IA_OrderRetreat , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderRetreat );
-	}
+	// (20251224) W : Orders (Keyboard)
+	enhanced->BindAction ( IA_OrderAttack , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderAttack );
+	enhanced->BindAction ( IA_OrderStop , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderStop );
+	enhanced->BindAction ( IA_OrderHold , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderHold );
+	enhanced->BindAction ( IA_OrderRetreat , ETriggerEvent::Started , this , &AK_DroneController::OnUnitOrderRetreat );
 }
 
 void AK_DroneController::OnPossess(APawn* InPawn)
@@ -74,7 +70,9 @@ void AK_DroneController::OnPossess(APawn* InPawn)
 	InitializePersistentUI();
 	
 	ULR_GameInstance* gi = Cast<ULR_GameInstance>(GetGameInstance());
-	if (gi && gi->CanShowTutorial())
+	check(gi);
+	
+	if (gi->CanShowTutorial())
 	{
 		OpenTutorialUI();
 	}
@@ -83,21 +81,19 @@ void AK_DroneController::OnPossess(APawn* InPawn)
 
 void AK_DroneController::InitializePersistentUI()
 {
-	//KHS_SCREEN_INFO(TEXT("==== Initialize Persistent UI START! ===="));
-	
 	UK_UIManagerSubsystem* UIManager = GetGameInstance()->GetSubsystem<UK_UIManagerSubsystem>();
-	if (UIManager)
+	if (!ensureMsgf(UIManager, TEXT("UIManagerSystem is NULL!")))
 	{
-		UIManager->OpenUI<UK_HUDWidget>(hudUIFactory);
-		cachedUnitListUI = UIManager->OpenUI<UK_UnitListWidget>(unitListUIFactory);
-		
-		auto* hud = UIManager->GetOrCreateWidget<UK_HUDWidget>(hudUIFactory);
-		//KHS_SCREEN_INFO(TEXT("HUD isOpen : %s, ISInViewport : %s"), hud->IsOpen()? TEXT("TRUE") : TEXT("False"), hud->IsInViewport()? TEXT("TRUE") : TEXT("FASLE"));
-		
-		BindPersistentUIDelegates();
+		return;
 	}
 	
-	//KHS_SCREEN_INFO(TEXT("==== Initialize Persistent UI END! ===="));
+	UIManager->OpenUI<UK_HUDWidget>(hudUIFactory);
+	cachedUnitListUI = UIManager->OpenUI<UK_UnitListWidget>(unitListUIFactory);
+		
+	auto* hud = UIManager->GetOrCreateWidget<UK_HUDWidget>(hudUIFactory);
+	//KHS_SCREEN_INFO(TEXT("HUD isOpen : %s, ISInViewport : %s"), hud->IsOpen()? TEXT("TRUE") : TEXT("False"), hud->IsInViewport()? TEXT("TRUE") : TEXT("FASLE"));
+		
+	BindPersistentUIDelegates();
 }
 
 void AK_DroneController::OpenTutorialUI()
@@ -109,20 +105,21 @@ void AK_DroneController::OpenTutorialUI()
 	}
 	
 	auto* UIManager = GetGameInstance()->GetSubsystem<UK_UIManagerSubsystem>();
-	if (!UIManager)
+	if (!ensureMsgf(UIManager, TEXT("UIManagerSystem is NULL!")))
 	{
-		KHS_WARN(TEXT("UIManager : No Valid Instance"));
 		return;
 	}
 	
 	SetPause(true);
 	
 	auto* tutorialUI = UIManager->OpenUI<UP_TutorialAlbum>(tutorialUIFactory);
-	if (tutorialUI)
+	
+	if (!ensureMsgf(tutorialUI, TEXT("tutorialUI is NULL!")))
 	{
-		//닫기 델리게이트 구독
-		tutorialUI->onCloseUIRequested.AddDynamic(this, &AK_DroneController::HandleUICloseRequest);
+		return;
 	}
+	//닫기 델리게이트 구독
+	tutorialUI->onCloseUIRequested.AddDynamic(this, &AK_DroneController::HandleUICloseRequest);
 	
 	//튜토리얼 시청여부 GI에 등록.
 	ULR_GameInstance* gi = Cast<ULR_GameInstance>(GetGameInstance());
@@ -140,10 +137,20 @@ void AK_DroneController::BindPersistentUIDelegates()
 	}
 	
 	//캐싱된 UnitList UI의 유닛 선택 델리게이트 구독
-	if (cachedUnitListUI)
+	if (!ensureMsgf(cachedUnitListUI , TEXT("No CachedUnitListUI exists")))
 	{
-		cachedUnitListUI->onUnitListSelectedDel.AddDynamic(this, &AK_DroneController::HandleUnitSelected);
+		return;	
 	}
+	cachedUnitListUI->onUnitListSelectedDel.AddDynamic(this, &AK_DroneController::HandleUnitSelected);
+	
+	//UnitList의 Drone델리게이트를 컨트롤러에서 구독
+	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
+	check(drone);
+	
+	FDelegateHandle detectionHandle = drone->onUnitDetected.AddUObject(this, &AK_DroneController::HandleDroneUnitDetected);
+	FDelegateHandle lostDetectionHandle = drone->onUnitLostDetection.AddUObject(this, &AK_DroneController::HandleDroneUnitLostDetection);
+	
+	cachedUnitListUI->BindToDroneEvents(detectionHandle, lostDetectionHandle);
 	
 	bPersistentUIBound = true;
 }
@@ -152,6 +159,7 @@ void AK_DroneController::BindSituationMapUIDelegates(class UW_SituationMapWidget
 {
 	if (!situationUI || bSituationMapUIBound)
 	{
+		KHS_WARN("there are no SituationUI or it is not bound");
 		return;
 	}
 	
@@ -165,11 +173,12 @@ void AK_DroneController::BindSituationMapUIDelegates(class UW_SituationMapWidget
 	situationUI->OnRetreatButtonClicked.AddDynamic(this, &AK_DroneController::HandleUnitRetreatButtonClicked);
 	
 	//맵 델리게이트 연결
-	if (cachedMiniMapUI)
+	if (!ensureMsgf(cachedUnitListUI , TEXT("No CachedUnitListUI exists")))
 	{
-		cachedMiniMapUI->OnMapUnitSelected.AddDynamic(this, &AK_DroneController::HandleUnitSelected);
-		cachedMiniMapUI->OnMapMoveCommand.AddDynamic(this, &AK_DroneController::HandleMapMoveCommand);
+		return;	
 	}
+	cachedMiniMapUI->OnMapUnitSelected.AddDynamic(this, &AK_DroneController::HandleUnitSelected);
+	cachedMiniMapUI->OnMapMoveCommand.AddDynamic(this, &AK_DroneController::HandleMapMoveCommand);
 	
 	bSituationMapUIBound = true;
 }
@@ -182,10 +191,19 @@ void AK_DroneController::UnbindPersistentUIDelegates()
 	}
 	
 	//캐싱된 UnitList UI의 유닛 선택 델리게이트 구독 해제
-	if (cachedUnitListUI)
+	if (!ensureMsgf(cachedUnitListUI , TEXT("No CachedUnitListUI exists")))
 	{
-		cachedUnitListUI->onUnitListSelectedDel.RemoveDynamic(this, &AK_DroneController::HandleUnitSelected);
+		return;	
 	}
+	cachedUnitListUI->onUnitListSelectedDel.RemoveDynamic(this, &AK_DroneController::HandleUnitSelected);
+	
+	AK_Drone* drone =Cast<AK_Drone>(GetPawn());
+	check(drone);
+	
+	drone->onUnitDetected.RemoveAll(this);
+	drone->onUnitLostDetection.RemoveAll(this);
+	
+	cachedUnitListUI->UnbindFromDroneEvents();
 	
 	cachedUnitListUI = nullptr;
 	bPersistentUIBound = false;
@@ -199,20 +217,23 @@ void AK_DroneController::UnbindSituationMapUIDelegates()
 	}
 	
 	//버튼 델리게이트 연결
-	if (cachedSituationUI)
+	if (!ensureMsgf(cachedSituationUI , TEXT("No cachedSituationUI exists")))
 	{
-		cachedSituationUI->OnAttackButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitAttackButtonClicked);
-		cachedSituationUI->OnStopButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitStopButtonClicked);
-		cachedSituationUI->OnHoldButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitHoldButtonClicked);
-		cachedSituationUI->OnRetreatButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitRetreatButtonClicked);
+		return;	
 	}
+	cachedSituationUI->OnAttackButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitAttackButtonClicked);
+	cachedSituationUI->OnStopButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitStopButtonClicked);
+	cachedSituationUI->OnHoldButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitHoldButtonClicked);
+	cachedSituationUI->OnRetreatButtonClicked.RemoveDynamic(this, &AK_DroneController::HandleUnitRetreatButtonClicked);
 	
 	//맵 델리게이트 연결
-	if (cachedMiniMapUI)
+	if (!ensureMsgf(cachedMiniMapUI , TEXT("No cachedMiniMapUI exists")))
 	{
-		cachedMiniMapUI->OnMapUnitSelected.RemoveDynamic(this, &AK_DroneController::HandleUnitSelected);
-		cachedMiniMapUI->OnMapMoveCommand.RemoveDynamic(this, &AK_DroneController::HandleMapMoveCommand);
+		return;	
 	}
+	
+	cachedMiniMapUI->OnMapUnitSelected.RemoveDynamic(this, &AK_DroneController::HandleUnitSelected);
+	cachedMiniMapUI->OnMapMoveCommand.RemoveDynamic(this, &AK_DroneController::HandleMapMoveCommand);
 	
 	cachedSituationUI = nullptr;
 	cachedMiniMapUI = nullptr;
@@ -340,37 +361,29 @@ void AK_DroneController::OnDroneLook(const FInputActionValue& value)
 void AK_DroneController::OnDroneMove(const FInputActionValue& value)
 {
 	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
-	if (drone)
-	{
-		drone->Move(value.Get<FVector2D>());
-	}
+	check(drone);
+	drone->Move(value.Get<FVector2D>());
 }
 
 void AK_DroneController::OnDroneMoveReleased(const FInputActionValue& value)
 {
 	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
-	if (drone)
-	{
-		drone->Move(FVector2D::ZeroVector);
-	}
+	check(drone);
+	drone->Move(FVector2D::ZeroVector);
 }
 
 void AK_DroneController::OnDroneUpDown(const FInputActionValue& value)
 {
 	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
-	if (drone)
-	{
-		drone->UpDown(value.Get<float>());
-	}
+	check(drone);
+	drone->UpDown(value.Get<float>());
 }
 
 void AK_DroneController::OnDroneDownReleased(const FInputActionValue& value)
 {
 	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
-	if (drone)
-	{
-		drone->UpDown(0.0f);
-	}
+	check(drone);
+	drone->UpDown(0.0f);
 }
 
 void AK_DroneController::OnToggleSituationMapUI(const FInputActionValue& value)
@@ -457,19 +470,15 @@ void AK_DroneController::OnOpenPauseUI ( const FInputActionValue& value )
 void AK_DroneController::OnDroneUseSkill01(const FInputActionValue& value)
 {
 	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
-	if (drone)
-	{
-		drone->UseSkill01();
-	}
+	check(drone);
+	drone->UseSkill01();
 }
 
 void AK_DroneController::OnDroneUseSkill02(const FInputActionValue& value)
 {
 	AK_Drone* drone = Cast<AK_Drone>(GetPawn());
-	if (drone)
-	{
-		drone->UseSkill02();
-	}
+	check(drone);
+	drone->UseSkill02();
 }
 
 void AK_DroneController::OnOpenSettingUI(const FInputActionValue& value)
@@ -563,6 +572,85 @@ void AK_DroneController::HandleUICloseRequest(class UK_BaseUIWidget* requestWidg
 	
 	//델리게이트 구독 해제
 	requestWidget->onCloseUIRequested.RemoveDynamic(this, &AK_DroneController::HandleUICloseRequest);
+}
+
+void AK_DroneController::HandleDroneUnitDetected(AActor* detectedUnit)
+{
+	if (!detectedUnit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid DetectedUnit and cachedUnitListUI"));
+		return;
+	}
+	
+	AB_UnitBase* unit = Cast<AB_UnitBase>(detectedUnit);
+	if (!ensureMsgf(unit, TEXT("the detected Actor is not unitbase type")))
+	{
+		return;
+	}
+	
+	FUnitProfileData profileData = unit->GetUnitProfileData();
+	
+	cachedUnitListUI->UpdateDetectedUnitInfo(detectedUnit, profileData);
+	
+	//unit델리게이트도 처리
+	unit->OnUnitDieDelegate.AddDynamic(this, &AK_DroneController::HandleUnitDied);
+	unit->OnUnitSpeakChanged.AddDynamic(this, &AK_DroneController::HandleUnitSpeakChanged);
+}
+
+void AK_DroneController::HandleDroneUnitLostDetection(AActor* lostUnit)
+{
+	if (!lostUnit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid lostUnit and cachedUnitListUI"));
+		return;
+	}
+	
+	cachedUnitListUI->UpdateLostUnitInfo(lostUnit);
+}
+
+void AK_DroneController::HandleUnitDied(AActor* deadUnit)
+{
+	if (!deadUnit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid deadUnit and cachedUnitListUI"));
+		return;
+	}
+	
+	cachedUnitListUI->OnUnitDied(deadUnit);
+	
+	AB_UnitBase* unit = Cast<AB_UnitBase>(deadUnit);
+	if (unit)
+	{
+		unit->OnUnitDieDelegate.RemoveDynamic(this, &AK_DroneController::HandleUnitDied);
+		unit->OnUnitSpeakChanged.RemoveDynamic(this, &AK_DroneController::HandleUnitSpeakChanged);
+	}
+}
+
+void AK_DroneController::HandleUnitSpeakChanged(class AB_UnitBase* unit, bool bIsSpeaking, FString stateText)
+{
+	if (!unit || !cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid unit and cachedUnitListUI"));
+		return;
+	}
+	
+	cachedUnitListUI->OnUnitSpeakChanged(unit, bIsSpeaking, stateText);
+}
+
+void AK_DroneController::UpdateUnitSlotInteractivity(AActor* unitActor)
+{
+	if (!unitActor||!cachedUnitListUI)
+	{
+		KHS_WARN(TEXT("No Valid unitActor and cachedUnitListUI"));
+		return;
+	}
+	
+	AB_UnitBase* unit = Cast<AB_UnitBase>(unitActor);
+	if (unit)
+	{
+		bool bIsAlive = unit->IsAlive();
+		//추후
+	}
 }
 
 void AK_DroneController::HandleUnitSelected(AActor* selectedActor)
@@ -675,11 +763,13 @@ void AK_DroneController::HandleTutorialButtonClicked()
 	}
 	
 	auto* tutorialUI = UIManager->OpenUI<UP_TutorialAlbum>(tutorialUIFactory);
-	if (tutorialUI)
+	if (!tutorialUI)
 	{
-		//닫기 델리게이트 구독
-		tutorialUI->onCloseUIRequested.AddDynamic(this, &AK_DroneController::HandleUICloseRequest);
+		KHS_WARN(TEXT("Tutorial : No Valid Widget"));
+		return;
 	}
+	//닫기 델리게이트 구독
+	tutorialUI->onCloseUIRequested.AddDynamic(this, &AK_DroneController::HandleUICloseRequest);
 }
 
 void AK_DroneController::HandleRestartButtonClicked()
